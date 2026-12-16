@@ -198,7 +198,6 @@
     table.lb.all th,table.lb.all td{padding-left:7px;padding-right:7px;}
     table.lb td.setting{color:var(--muted);font-size:.84rem;}
     table.lb td.judge{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:.76rem;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;}
-    table.lb td.date{color:var(--muted);font-size:.84rem;}
     table.lb .badge{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;}
     table.lb .badge.paper{background:var(--brand-l);color:var(--brand-d);}
     table.lb .badge.community{background:var(--ok-l);color:var(--ok);}
@@ -378,11 +377,10 @@
                 <th class="cat">Conflict Resolution<span>CR · 424</span></th>
                 <th class="cat">Unanswerability<span>UNS · 87</span></th>
                 <th>Judge</th>
-                <th>Date</th>
               </tr>
             </thead>
             <tbody id="lb-body">
-              <tr class="empty"><td colspan="9">Loading results</td></tr>
+              <tr class="empty"><td colspan="8">Loading results</td></tr>
             </tbody>
           </table>
         </div>
@@ -432,6 +430,7 @@ mmeb download</pre><button class="copy-btn" type="button" data-copy="cmd-1">Copy
               <li><span class="tag opt">form</span><span>Model name, organization, link, contact e-mail (kept private), retrieval setting, judge model.</span></li>
             </ul>
             <p class="note" style="margin-top:18px"><b>Review:</b> every upload lands in a private queue and is listed after maintainer approval. You receive a receipt id on submission.</p>
+            <p class="note">Problems with a submission? E-mail <a href="mailto:seohyunlee@kaist.ac.kr">seohyunlee@kaist.ac.kr</a>.</p>
             <p style="margin-top:18px">
               <a class="btn" href="https://huggingface.co/spaces/happy8825/mmenterprise-bench-leaderboard" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
@@ -443,7 +442,7 @@ mmeb download</pre><button class="copy-btn" type="button" data-copy="cmd-1">Copy
         <div class="embed">
           <div class="embed-head">
             <h3>Submission form</h3>
-            <span>Embedded from the submission Space. If it does not load here, use the button above.</span>
+            <span>If the form is blank, the Space is waking up (about a minute). Or use the button above.</span>
           </div>
           <iframe id="submit-frame" data-src="https://happy8825-mmenterprise-bench-leaderboard.hf.space/?__theme=light" title="MMEnterprise-Bench submission form" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-write"></iframe>
           <p class="unavailable" id="embed-unavailable">The submission Space is not public yet, so it cannot be embedded here. Use the button above to open it directly.</p>
@@ -704,7 +703,7 @@ mmeb download</pre><button class="copy-btn" type="button" data-copy="cmd-1">Copy
       document.getElementById("lb-table").classList.toggle("all", showSetting);
       var headSetting = document.querySelector("th.col-setting");
       headSetting.style.display = showSetting ? "" : "none";
-      var cols = showSetting ? 9 : 8;
+      var cols = showSetting ? 8 : 7;
       var list = visibleRows();
       body.textContent = "";
       setStatus(dataInfo.kind, describeData());
@@ -737,7 +736,6 @@ mmeb download</pre><button class="copy-btn" type="button" data-copy="cmd-1">Copy
         tr.appendChild(el("td", "num", fmt(cc.CR, cats.CR)));
         tr.appendChild(el("td", "num", fmt(cc.UNS, cats.UNS)));
         var jd = el("td", "judge", str(r.judge) || "–"); jd.title = str(r.judge); tr.appendChild(jd);
-        tr.appendChild(el("td", "date", str(r.date) || "–"));
         body.appendChild(tr);
         var det = detailsRow(r, cols);
         if (!open) det.hidden = true;
