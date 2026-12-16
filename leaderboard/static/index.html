@@ -619,11 +619,12 @@ mmeb download</pre><button class="copy-btn" type="button" data-copy="cmd-1">Copy
     function setStatus(kind, text){
       var box = document.getElementById("status");
       box.className = "status " + kind;
+      box.style.visibility = (kind === "live" || kind === "snapshot") ? "hidden" : "";
       document.getElementById("status-text").textContent = text;
     }
     function describeData(){
-      if (dataInfo.kind === "live") return "Live results" + (dataInfo.date ? " · updated " + dataInfo.date : "");
-      if (dataInfo.kind === "snapshot") return "Snapshot" + (dataInfo.date ? " from " + dataInfo.date : "") + " · live file unavailable";
+      if (dataInfo.kind === "live") return "Live results";
+      if (dataInfo.kind === "snapshot") return "Snapshot";
       if (dataInfo.kind === "error") return "Could not load results";
       return "Loading results";
     }
