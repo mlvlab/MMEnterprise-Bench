@@ -5,8 +5,8 @@
 <p>
   <a href="https://arxiv.org/abs/2610.27911"><img src="https://img.shields.io/badge/arXiv-2610.27911-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
   <a href="https://mlvlab.github.io/MMEnterprise-Bench/"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20Project-Page-2b4f9e?style=for-the-badge" alt="Project Page"></a>
-  <img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset%20coming%20soon-ffce1c?style=for-the-badge" alt="Hugging Face Dataset (coming soon)">
-  <img src="https://img.shields.io/badge/%F0%9F%8F%86%20Leaderboard-coming%20soon-6d28d9?style=for-the-badge" alt="Leaderboard (coming soon)">
+  <a href="https://huggingface.co/datasets/MMEnterprise-Bench/MMEnterprise-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-ffce1c?style=for-the-badge" alt="Hugging Face Dataset"></a>
+  <a href="https://huggingface.co/spaces/MMEnterprise-Bench/leaderboard"><img src="https://img.shields.io/badge/%F0%9F%8F%86%20Leaderboard-HF%20Space-6d28d9?style=for-the-badge" alt="Leaderboard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3da639?style=for-the-badge" alt="License"></a>
 </p>
 
@@ -49,8 +49,8 @@ Jayun Ku<sup>1</sup> &nbsp;
 
 ## News
 
+- **[Dec 16, 2026]** Dataset, evaluation toolkit, data generation pipeline and the [leaderboard](https://huggingface.co/spaces/MMEnterprise-Bench/leaderboard) released.
 - **[Oct 21, 2026]** Preprint released on arXiv: [2610.27911](https://arxiv.org/abs/2610.27911).
-- **Coming soon** — dataset and evaluation toolkit, full generation pipeline code, public leaderboard.
 
 ## Main results
 
@@ -89,6 +89,161 @@ Accuracy (%) of 10 multimodal LLMs on all 1,613 questions with the Qwen3-VL-Embe
 
 Even the strongest model reaches only 52.6% (k = 10) and 68.0% (k = 50); errors concentrate on cross-source and temporal conflicts and on questions that need several images. Full analysis on the [project page](https://mlvlab.github.io/MMEnterprise-Bench/).
 
+## Quick start
+
+```bash
+git clone https://github.com/mlvlab/MMEnterprise-Bench.git && cd MMEnterprise-Bench
+pip install -e .      # Python >= 3.10
+mmeb download         # -> data/MMEnterprise-Bench (230 MB, checksums verified)
+```
+
+## Evaluate your own agent
+
+```bash
+mmeb export-contexts --retriever 2b --k 10 --output contexts.jsonl   # 1. inputs (optional): the paper's retrieved records per question
+# 2. run your agent and write predictions.jsonl: {"id": "p01::MU260919_03", "answer": "..."} per line
+mmeb score predictions.jsonl --output outputs/my_agent               # 3. LLM-judge accuracy (OPENAI_API_KEY)
+```
+
+`examples/your_own_agent.py` is a fill-in template; `examples/openai_compatible_agent.py` is a complete agent for any OpenAI-compatible endpoint.
+
+<details>
+<summary>Prediction format</summary>
+
+One JSON object per question; `id` and `answer` are required, `retrieved_unit_ids` is optional (enables Evidence Recall of your retrieval).
+
+```json
+{"id": "p01::MU260919_03", "answer": "Not recorded. The 07:30 comparison only reports R@1.", "retrieved_unit_ids": ["u00123", "u00456"]}
+```
+
+Accuracy = correct / 1,613 (LLM judge, GPT-5.6 Luna by default). Outputs: `metrics.json`, `metrics.md`, `graded.jsonl`.
+
+</details>
+
+<details>
+<summary>Python API</summary>
+
+```python
+from mmenterprise_bench import load_dataset, build_context
+
+ds = load_dataset()                                            # downloads on first use
+for row in ds.rows:                                            # id, project, q, t, ...
+    records = build_context(ds, row, retriever="2b", k=10)     # [{unit_id, record_id, timestamp, text, image_path, ...}]
+    answer = my_agent(row["q"], records)                       # or search ds.units yourself
+```
+
+</details>
+
+<details>
+<summary>Another judge (vLLM, etc.) or no API key</summary>
+
+```bash
+mmeb score predictions.jsonl --judge-base-url http://127.0.0.1:8000/v1 --judge-model <served-model> --judge-api-key-env VLLM_API_KEY
+```
+
+Without any API key (mock judge):
+
+```bash
+python tests/mock_judge.py --port 8765 &
+mmeb score examples/predictions_sample.jsonl --limit 20 --judge-base-url http://127.0.0.1:8765/v1 --judge-model mock
+```
+
+More options: [EVALUATION.md](EVALUATION.md).
+
+</details>
+
+## Paper baselines
+
+```bash
+mmeb run-baseline --models luna --retrievers 2b --k 10     # resumable; OPENAI_API_KEY
+```
+
+
+<details>
+<summary>All readers, local models with vLLM, full grid</summary>
+
+| Alias | Reader | Key / server |
+| --- | --- | --- |
+| `sol`, `luna` | GPT-5.6 Sol, GPT-5.6 Luna | `OPENAI_API_KEY` |
+| `gemini38flash`, `gemini31pro` | Gemini 3.8 Flash, Gemini 3.1 Pro | `GEMINI_API_KEY` (+ `OPENAI_API_KEY` for the judge) |
+| `qwen27b`, `qwen9b`, `qwen4b`, `qwen2b` | Qwen3.5 27B / 9B / 4B / 2B | local vLLM (`qwen27b`: 2 GPUs) |
+| `internvl8b`, `kimivl16b` | InternVL3.5-8B, Kimi-VL-16B-A3B-Instruct | local vLLM |
+
+```bash
+pip install -e ".[local]"                                   # separate CUDA environment, vLLM 0.24.0
+mmeb serve --model qwen4b --gpus 0 --port 8000               # pinned checkpoint revisions in mmenterprise_bench/configs/models.json
+QWEN4B_BASE_URL=http://127.0.0.1:8000/v1 mmeb run-baseline --models qwen4b --retrievers 2b 8b --k 10 50 100
+mmeb run-baseline --config mmenterprise_bench/configs/full_grid.json   # all 60 conditions
+mmeb run-baseline --dry-run                                  # plan only
+```
+
+</details>
+
+## Dataset
+
+```python
+from datasets import load_dataset
+questions = load_dataset("MMEnterprise-Bench/MMEnterprise-Bench", "questions", split="test")   # 1,613 rows
+corpus    = load_dataset("MMEnterprise-Bench/MMEnterprise-Bench", "corpus", split="test")      # 7,140 rows, `image` column
+```
+
+<details>
+<summary>Files and schema</summary>
+
+Parquet configs on the Hub: `questions`, `corpus`, `retrieval_2b`, `retrieval_8b`, `projects`, `seed_documents`. Raw layout (`mmeb download`):
+
+```text
+data/MMEnterprise-Bench/
+├── qa/rows.json            # 1,613 questions: id, project, q, gold.answer, task, category, evidence, solution, ...
+├── corpus/units.json       # 7,140 records: id, record_id, text, image, timestamp, order, ...
+├── retrieval/              # ranks_2b.json / ranks_8b.json: top-100 hits per question
+├── media/                  # 1,415 original images
+├── projects.json · seed_documents.json · manifest.json · SHA256SUMS
+```
+
+Schema: [data/SCHEMA.md](data/SCHEMA.md) · sources and counts: [data/README.md](data/README.md).
+
+</details>
+
+## Generate new projects
+
+```bash
+pip install -e ".[generate]"
+./run_project.bash            # seed PDF -> simulated project -> validated questions (OPENAI_API_KEY; resumable)
+```
+
+<details>
+<summary>Details</summary>
+
+Set `seed_pdf` in `data_generation_pipeline/config.json` (default: the bundled NIST CSF 2.0 PDF). Stages and outputs: [data_generation_pipeline/README.md](data_generation_pipeline/README.md).
+
+</details>
+
+<details>
+<summary>Repository layout, checks and tests</summary>
+
+```text
+mmenterprise_bench/          # `mmeb` package: download, validate, export-contexts, score, run-baseline, metrics, serve
+examples/                    # your_own_agent.py, openai_compatible_agent.py, predictions_sample.jsonl
+scripts/                     # bash wrappers, check.bash, release tooling (hf/)
+tests/                       # unit tests + mock_judge.py
+data/                        # README.md, SCHEMA.md, validate.py (dataset itself is downloaded, git-ignored)
+data_generation_pipeline/    # seed PDF -> simulated project -> validated questions
+docs/                        # project page
+EVALUATION.md                # detailed evaluation guide
+```
+
+```bash
+bash scripts/check.bash               # offline checks (no API key); also runs in CI
+python -m unittest discover -s tests
+```
+
+</details>
+
+## Leaderboard
+
+Submit `metrics.json` from `mmeb score` on the [leaderboard Space](https://huggingface.co/spaces/MMEnterprise-Bench/leaderboard). Entries are self-reported and listed after maintainer review; details in [leaderboard/README.md](leaderboard/README.md).
+
 ## License
 
-Code: MIT. Benchmark annotations and simulated records: CC BY 4.0; embedded figures and page images keep the rights of their source documents.
+Code: [MIT](LICENSE). Benchmark annotations and simulated records: CC BY 4.0; embedded figures and page images keep the rights of their source documents (listed in `seed_documents.json`).
