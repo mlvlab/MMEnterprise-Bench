@@ -6,6 +6,7 @@ Scripts for publishing the dataset repo [`MMEnterprise-Bench/MMEnterprise-Bench`
 | --- | --- |
 | `build_parquet.py` | Converts the raw release directory into the `load_dataset` configs (`questions`, `corpus`, `retrieval_2b`, `retrieval_8b`, `projects`, `seed_documents`) with explicit typed features; images are embedded in `corpus`. |
 | `dataset_card.md` | The dataset card, uploaded as the repo `README.md`. The YAML header declares every config with explicit `data_files`. |
+| `baselines_card.md` | The card of [`MMEnterprise-Bench/baselines`](https://huggingface.co/datasets/MMEnterprise-Bench/baselines), uploaded as its `README.md`. |
 | `upload_dataset.py` | Creates the repo (private) and uploads the raw layout, `parquet/`, and the card. |
 
 The repo layout is the raw release at the top level plus `parquet/`:
