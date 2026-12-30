@@ -80,6 +80,27 @@ class ScoreTests(unittest.TestCase):
         score_predictions(self.dataset, predictions, self.out, judge=Judge(client=client3, model="other"), quiet=True)
         self.assertEqual(len(client3.bodies), 2)
 
+    def test_judge_cache_is_scoped_to_endpoint(self):
+        predictions = {"p01::Q1": {"answer": "42"}}
+
+        def score(endpoint, client):
+            judge = Judge(client=client, model="local", base_url=endpoint)
+            return score_predictions(self.dataset, predictions, self.out, judge=judge, limit=1, quiet=True)
+
+        class RejectClient:
+            def judge(self, spec, body):
+                return {"correct": False, "reason": "rejected"}
+
+        first = score("http://localhost:8001/v1", FakeClient())
+        self.assertEqual(first["accuracy"], 100.0)
+        second = score("http://localhost:8002/v1", RejectClient())
+        self.assertEqual(second["accuracy"], 0.0)
+        self.assertEqual(second["judge"]["api_calls"], 1)
+        again = score("http://localhost:8002/v1/", RejectClient())
+        self.assertEqual(again["accuracy"], 0.0)
+        self.assertEqual(again["judge"]["cache_hits"], 1)
+        self.assertEqual(again["judge"]["api_calls"], 0)
+
     def test_pre_judged_mode_needs_no_judge(self):
         predictions = self.root / "p.jsonl"
         write_jsonl(predictions, [{"id": "p01::Q1", "answer": "x", "correct": True, "judge_reason": "ok"},

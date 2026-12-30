@@ -29,7 +29,7 @@ def judge_system_prompt():
 
 
 class Judge:
-    """Judge candidate answers; identical (question, reference, candidate, model, prompt) tuples hit the cache."""
+    """Judge candidate answers; identical (question, reference, candidate, model, endpoint, prompt) tuples hit the cache."""
 
     def __init__(self, model=DEFAULT_JUDGE_MODEL, base_url=DEFAULT_JUDGE_BASE_URL, api_key_env=DEFAULT_JUDGE_API_KEY_ENV,
                  cache_dir=None, concurrency=8, client=None, generation=None, system=None, timeout=180, attempts=5):
@@ -51,9 +51,9 @@ class Judge:
 
     # -- identity -----------------------------------------------------------------------------
     def key(self, question, reference, candidate):
-        return digest({"format": 1, "question": question, "reference_answer": reference,
+        return digest({"format": 2, "question": question, "reference_answer": reference,
                        "candidate_answer": candidate, "judge_model": self.spec["model_id"],
-                       "generation": self.generation, "system": self.system})
+                       "base_url": self.spec["base_url"], "generation": self.generation, "system": self.system})
 
     def body(self, question, reference, candidate):
         from .providers import judge_body
