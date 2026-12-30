@@ -94,7 +94,7 @@ Outputs in `--output`:
 * `metrics.json` – overall `accuracy`, `observed_accuracy`, `correct`, `missing`, `submitted`, status counts; breakdowns `categories`, `tasks`, `answerability`, `evidence_modality` (text / image / multi, answerable only), `evidence_count` (1 / 2 / 3+ gold records, answerable only); `retrieval` (your Evidence Recall, when `retrieved_unit_ids` is present); `reference_retrieval` (the released retriever's recall on the same questions); `judge` (model, endpoint, API calls, cache hits).
 * `metrics.md` – the same as ready-to-paste Markdown tables (also printed to stdout).
 * `graded.jsonl` – one line per question in release order: your prediction's keys plus `status` (`graded` / `missing` / `invalid` / `unsupported` / `error`), `correct`, `judge_reason`, `task`, `category`, `answer_status`, `reference_answer`.
-* `cache/judgments/<sha256>.json` – judgments keyed by `{question, reference, candidate, judge model, generation settings, prompt}`. Re-running a score with the same judge makes no API calls; changing the judge model or prompt invalidates the cache.
+* `cache/judgments/<sha256>.json` – judgments keyed by `{question, reference, candidate, judge model, endpoint, generation settings, prompt}`. Re-running with the same settings reuses cached judgments. Entries created before endpoint tracking are ignored, so the first rerun may make new judge calls.
 
 Transient judge failures (rate limits, timeouts) are retried with backoff; if some judgments still fail, the run exits with status 2, `accuracy` is `null`, and re-running the same command completes the missing judgments from the cache. Authentication and billing errors stop the run immediately.
 
